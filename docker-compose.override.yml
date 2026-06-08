@@ -1,0 +1,81 @@
+services:
+  netbox:
+    # ホストのポート 8000 をコンテナの 8080 にマッピング
+    ports:
+      - "8000:8080"
+
+    # ヘルスチェック調整
+    # 初回起動時はDBマイグレーションに時間がかかるため start_period を延長
+    # 公式デフォルトの timeout: 3s だとタイムアウトしやすいため延長
+    healthcheck:
+      start_period: 120s
+      timeout: 10s
+
+    # スーパーユーザーの初回作成設定
+    # 公式 env/netbox.env のデフォルトは SKIP_SUPERUSER=true のため上書き
+    # 初回起動後は SKIP_SUPERUSER を true に戻してパスワードの記載を消すことを推奨
+    environment:
+      SKIP_SUPERUSER: "false"
+      SUPERUSER_NAME: "admin"
+      SUPERUSER_EMAIL: "admin@example.com"
+      SUPERUSER_PASSWORD: "admin"
+
+    restart: unless-stopped
+
+  netbox-worker:
+    restart: unless-stopped
+
+  postgres:
+    restart: unless-stopped
+
+  redis:
+    restart: unless-stopped
+
+  redis-cache:
+    restart: unless-stopped
+
+# named volume の実体を DATA_DIR 配下のバインドマウントに切り替え
+# DATA_DIR は .env ファイルで定義（環境ごとに変更可能）
+# .env の DATA_DIR を書き換えるだけで別環境に移行できる
+volumes:
+  netbox-media-files:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR}/media
+
+  netbox-reports-files:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR}/reports
+
+  netbox-scripts-files:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR}/scripts
+
+  netbox-postgres:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR}/postgres
+
+  netbox-redis-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR}/redis
+
+  netbox-redis-cache-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${DATA_DIR}/redis-cache
